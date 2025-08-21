@@ -60,14 +60,13 @@ def test_database_unset():
 def test_database_counts():
     db = Database()
     key1 = "a"
-    value1 = "value"
     key2 = "b"
-    value2 = "value"
+    value = "value"
 
-    db.set(key1, value1)
-    db.set(key2, value2)
+    db.set(key1, value)
+    db.set(key2, value)
 
-    count_value = db.counts(value2)
+    count_value = db.counts(value)
 
     assert count_value == 2, "Count should be 2"
 
@@ -75,17 +74,16 @@ def test_database_counts():
 def test_database_counts_transaction():
     db = Database()
     key1 = "a"
-    value1 = "value"
     key2 = "b"
-    value2 = "value"
+    value = "value"
 
-    db.set(key1, value1)
+    db.set(key1, value)
     db.begin()
-    db.set(key2, value2)
+    db.set(key2, value)
 
-    count_value = db.counts(value2)
+    count_value = db.counts(value)
 
-    assert count_value == 1, "Counts should not include values in a transaction"
+    assert count_value == 2, "Counts should include values in a transaction"
 
 
 def test_database_find():
@@ -106,7 +104,7 @@ def test_database_find():
     ], "Found keys do not match."
 
 
-def test_database_set_with_transaction():
+def test_database_find_with_transaction():
     db = Database()
     key = "a"
     value = "value"
@@ -115,7 +113,28 @@ def test_database_set_with_transaction():
 
     found_keys = db.find(value)
 
-    assert found_keys == [], "Keys should not be found in transaction"
+    assert found_keys == ['a'], "Keys should not be found in transaction"
+
+
+def test_database_find_with_nested_transaction():
+    db = Database()
+    key1 = "a"
+    key2 = "b"
+    key3 = "c"
+    value = "value"
+    value2 = "value2"
+
+    db.set(key1, value)
+    db.begin()
+    db.set(key2, value)
+    db.begin()
+    db.set(key3, value)
+    db.begin()
+    db.set(key2, value2)
+
+    found_keys = db.find(value)
+
+    assert found_keys == [key1, key3], "Keys should be found in nested transaction"
 
 
 def test_database_begin_transaction():

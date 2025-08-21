@@ -59,8 +59,20 @@ class Database:
         return len(self.find(value))
 
     def find(self, value: str) -> list[str]:
-        # Из задания не понял нужно ли учитывать незакоммиченные данные
-        return [k for k, v in self._data.items() if v == value]
+        history = {k: v for k, v in self._data.items() if v == value}
+        if self.current_transaction is None:
+            return list(history.keys())
+        else:
+            all_operations: list[Operation] = []
+            for transaction in self.transactions:
+                all_operations.extend(transaction)
+            all_operations.extend(self.current_transaction or [])
+            for op in all_operations:
+                if op.type == OperationType.UNSET:
+                    history[op.key] = None
+                else:
+                    history[op.key] = op.value
+        return [k for k, v in history.items() if v == value]
 
     def begin(self):
         if self.current_transaction is not None:
